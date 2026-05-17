@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Adventure Quest</title>
+</head>
+<body>
+
+<script src="https://unpkg.com/kaboom/dist/kaboom.js"></script>
+
+<script>
+kaboom({
+    background: [40, 80, 40],
+});
+
+// =====================
+// GRID WORLD (Zelda feel)
+// =====================
+for (let i = 0; i < 20; i++) {
+    for (let j = 0; j < 15; j++) {
+        add([
+            rect(40, 40),
+            pos(i * 40, j * 40),
+            color((i + j) % 2 ? [60, 120, 60] : [50, 110, 50]),
+        ]);
+    }
+}
+
+// =====================
+// GAME STATE
+// =====================
+let score = 0;
+let level = 1;
+let gameOver = false;
+
+// =====================
+// PLAYER
+// =====================
+const player = add([
+    rect(20, 20),
+    pos(200, 200),
+    color(0, 100, 255),
+    area(),
+    "player",
+]);
+
+player.onUpdate(() => {
+    camPos(player.pos);
+});
+
+// =====================
+// ENEMY
+// =====================
+const enemy = add([
+    rect(22, 22),
+    pos(500, 300),
+    color(255, 0, 0),
+    area(),
+    "enemy",
+]);
+
+// ENEMY AI (FIXED)
+enemy.onUpdate(() => {
+    if (gameOver) return;
+
+    let speed = 80 + level * 40;
+
+    let dir = player.pos.sub(enemy.pos);
+
+    if (dir.len() > 0) {
+        enemy.move(dir.unit().scale(speed));
+    }
+});
+
+// =====================
+// COIN
+// =====================
+function spawnCoin() {
+    return add([
+        circle(8),
+        pos(rand(100, 700), rand(100, 500)),
+        color(255, 215, 0),
+        area(),
+        "coin",
+    ]);
+}
+
+let coin = spawnCoin();
+
+// =====================
+// UI
+// =====================
+const scoreText = add([
+    text("Coins: 0"),
+    pos(20, 20),
+    fixed(),
+]);
+
+const levelText = add([
+    text("Level: 1"),
+    pos(20, 50),
+    fixed(),
+]);
+
+const infoText = add([
+    text("Collect coins | Avoid red guard"),
+    pos(20, 80),
+    fixed(),
+]);
+
+// =====================
+// CONTROLS
+// =====================
+onKeyDown("left", () => player.move(-220, 0));
+onKeyDown("right", () => player.move(220, 0));
+onKeyDown("up", () => player.move(0, -220));
+onKeyDown("down", () => player.move(0, 220));
+
+// =====================
+// COIN COLLISION
+// =====================
+player.onCollide("coin", (c) => {
+    destroy(c);
+    score++;
+    scoreText.text = "Coins: " + score;
+
+    coin = spawnCoin();
+
+    // LEVEL SYSTEM (DEPTH)
+    if (score == 4) level = 2;
+    if (score == 8) level = 3;
+
+    levelText.text = "Level: " + level;
+
+    // WIN CONDITION
+    if (score >= 12) {
+        gameOver = true;
+
+        add([
+            text("YOU WIN! Hero of the Land"),
+            pos(player.pos),
+            color(255, 255, 255),
+        ]);
+    }
+});
+
+// =====================
+// LOSE CONDITION (FIXED)
+// =====================
+player.onCollide("enemy", () => {
+    gameOver = true;
+
+    add([
+        text("GAME OVER - Caught by the guard"),
+        pos(player.pos),
+        color(255, 50, 50),
+    ]);
+});
+</script>
+
+</body>
+</html>
